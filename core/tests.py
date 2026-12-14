@@ -205,7 +205,12 @@ class ContactViewTests(TestCase):
         self.assertEqual(ContactMessage.objects.count(), 1)
         self.assertContains(response, "Thank you! Your message has been received.")
         self.assertEqual(len(mail.outbox), 1)
-        self.assertEqual(mail.outbox[0].to, [settings.DEFAULT_FROM_EMAIL])
+        profile = Profile.objects.first()
+        expected_recipient = (
+            profile.public_email if profile else settings.DEFAULT_FROM_EMAIL
+        )
+        self.assertEqual(mail.outbox[0].to, [expected_recipient])
+        self.assertEqual(mail.outbox[0].from_email, settings.DEFAULT_FROM_EMAIL)
         self.assertEqual(mail.outbox[0].reply_to, ["visitor@example.com"])
         resolve.assert_called_once()
 
