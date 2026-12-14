@@ -285,48 +285,55 @@ test("contact form shows an accessible error after a real CSRF rejection", async
   await expect(submitButton).toBeEnabled();
 });
 
-test("contact form explains the rate limit and restores the button on 429", async ({ page, browserName }) => {
-  test.setTimeout(90_000);
-  const rateLimitMessage = "You have sent several messages recently. Please try again later.";
-  const testIp = browserName === "webkit" ? "198.51.100.24" : "198.51.100.23";
-  await page.setExtraHTTPHeaders({ "X-Forwarded-For": testIp });
-  await page.goto("/", { waitUntil: "domcontentloaded" });
-  const submitButton = page.getByRole("button", { name: /Send message/ });
+test(
+  "contact form explains the rate limit and restores the button on 429",
+  async ({ page, browserName }, testInfo) => {
+    test.setTimeout(90_000);
+    const rateLimitMessage = "You have sent several messages recently. Please try again later.";
+    const testIp = {
+      chromium: `198.51.100.${23 + testInfo.retry * 10}`,
+      firefox: `198.51.100.${24 + testInfo.retry * 10}`,
+      webkit: `198.51.100.${25 + testInfo.retry * 10}`,
+    }[browserName];
+    await page.setExtraHTTPHeaders({ "X-Forwarded-For": testIp });
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    const submitButton = page.getByRole("button", { name: /Send message/ });
 
-  // Invalid submissions should leave the allowance untouched, even after five typos.
-  for (let attempt = 0; attempt < 5; attempt += 1) {
-    await page.getByLabel("Name", { exact: true }).fill("Playwright Visitor");
-    await page.getByLabel("Email", { exact: true }).fill("visitor@mailinator.com");
-    await page.getByLabel("Message", { exact: true }).fill(`Typo attempt ${attempt + 1}.`);
-    const invalidResponse = await submitContactForm(page);
-    expect(invalidResponse.status()).toBe(200);
-    await expect(page.locator("#contact-panel .field-error")).toHaveText(
-      "Please use a permanent email address.",
-    );
-  }
+    // Invalid submissions should leave the allowance untouched, even after five typos.
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      await page.getByLabel("Name", { exact: true }).fill("Playwright Visitor");
+      await page.getByLabel("Email", { exact: true }).fill("visitor@mailinator.com");
+      await page.getByLabel("Message", { exact: true }).fill(`Typo attempt ${attempt + 1}.`);
+      const invalidResponse = await submitContactForm(page);
+      expect(invalidResponse.status()).toBe(200);
+      await expect(page.locator("#contact-panel .field-error")).toHaveText(
+        "Please use a permanent email address.",
+      );
+    }
 
-  // Five valid messages are accepted; the sixth receives the real 429 response.
-  for (let attempt = 0; attempt < 5; attempt += 1) {
+    // Five valid messages are accepted; the sixth receives the real 429 response.
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      await page.getByLabel("Name", { exact: true }).fill("Playwright Visitor");
+      await page.getByLabel("Email", { exact: true }).fill("visitor@gmail.com");
+      await page.getByLabel("Message", { exact: true }).fill(`Valid message ${attempt + 1}.`);
+      const acceptedResponse = await submitContactForm(page);
+      expect(acceptedResponse.status()).toBe(302);
+      await expect(page.locator("#contact-panel .form-message")).toHaveText(
+        "Thank you! Your message has been received.",
+      );
+      await expect(page.getByLabel("Message", { exact: true })).toHaveValue("");
+    }
+
     await page.getByLabel("Name", { exact: true }).fill("Playwright Visitor");
     await page.getByLabel("Email", { exact: true }).fill("visitor@gmail.com");
-    await page.getByLabel("Message", { exact: true }).fill(`Valid message ${attempt + 1}.`);
-    const acceptedResponse = await submitContactForm(page);
-    expect(acceptedResponse.status()).toBe(302);
-    await expect(page.locator("#contact-panel .form-message")).toHaveText(
-      "Thank you! Your message has been received.",
-    );
-    await expect(page.getByLabel("Message", { exact: true })).toHaveValue("");
-  }
+    await page.getByLabel("Message", { exact: true }).fill("I am checking the rate-limit response.");
+    const rateLimitedResponse = await submitContactForm(page);
+    expect(rateLimitedResponse.status()).toBe(429);
 
-  await page.getByLabel("Name", { exact: true }).fill("Playwright Visitor");
-  await page.getByLabel("Email", { exact: true }).fill("visitor@gmail.com");
-  await page.getByLabel("Message", { exact: true }).fill("I am checking the rate-limit response.");
-  const rateLimitedResponse = await submitContactForm(page);
-  expect(rateLimitedResponse.status()).toBe(429);
-
-  await expect(page.getByRole("alert")).toHaveText(rateLimitMessage);
-  await expect(submitButton).toBeEnabled();
-});
+    await expect(page.getByRole("alert")).toHaveText(rateLimitMessage);
+    await expect(submitButton).toBeEnabled();
+  },
+);
 
 test("theme stylesheet and script are served", async ({ request }) => {
   const css = await request.get("/static/css/portfolio.css");
