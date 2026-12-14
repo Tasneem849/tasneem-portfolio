@@ -1,0 +1,23 @@
+<nav class="site-nav" aria-label="Primary navigation">
+    <div class="nav-inner">
+        <a class="brand" href="{% if is_home %}#top{% else %}{% url 'index' %}{% endif %}" aria-label="{{ profile.display_name|default:'Portfolio' }}, home"><span>&lt;</span>{{ profile.brand_mark|default:"" }}<span>/&gt;</span></a>
+        <div class="nav-links" id="primary-navigation">
+            <a href="{% if is_home %}#about{% else %}{% url 'index' %}#about{% endif %}">About</a>
+            <a class="{% if active_page == 'projects' %}nav-current{% endif %}" href="{% url 'projects_page' %}" {% if active_page == 'projects' %}aria-current="page"{% endif %}>Projects</a>
+            <a href="{% if is_home %}#skills{% else %}{% url 'index' %}#skills{% endif %}">Skills</a>
+            <a href="{% if is_home %}#experience{% else %}{% url 'index' %}#experience{% endif %}">Experience</a>
+        </div>
+        <div class="nav-actions">
+            <a class="nav-contact" href="{% if is_home %}#contact{% else %}{% url 'index' %}#contact{% endif %}">Contact <span aria-hidden="true">↗</span></a>
+            <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch to light theme" title="Switch to light theme">
+                <svg class="theme-icon theme-icon-sun" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"></path></svg>
+                <svg class="theme-icon theme-icon-moon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.2 15.2A8.5 8.5 0 0 1 8.8 3.8 8.6 8.6 0 1 0 20.2 15.2Z"></path></svg>
+                <span data-theme-label>Light theme</span>
+            </button>
+            <button class="nav-menu-toggle" type="button" data-menu-toggle aria-controls="primary-navigation" aria-expanded="false" aria-label="Open navigation menu" title="Open navigation menu">
+                <span></span><span></span><span></span>
+            </button>
+        </div>
+    </div>
+    <button class="nav-backdrop" type="button" data-nav-close aria-label="Close navigation menu" tabindex="-1"></button>
+</nav>

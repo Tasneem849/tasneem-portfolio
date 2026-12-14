@@ -1,0 +1,13 @@
+{
+  "name": "tasneem-portfolio-browser-tests",
+  "private": true,
+  "scripts": {
+    "test:e2e": "playwright test --project=chromium --project=firefox --project=webkit",
+    "test:e2e:all": "npm run test:e2e",
+    "test:e2e:ui": "playwright test --ui",
+    "test:e2e:report": "playwright show-report"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.0"
+  }
+}

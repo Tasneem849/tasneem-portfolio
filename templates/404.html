@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+
+{% block title %}Page not found | {{ profile.display_name|default:"Portfolio" }} | {{ profile.title|default:"Full-Stack Software Engineer" }}{% endblock %}
+{% block meta_description %}The page you requested could not be found. Return to the portfolio or get in touch through the contact form.{% endblock %}
+{% block og_title %}Page not found | {{ profile.title|default:"Full-Stack Software Engineer" }}{% endblock %}
+{% block og_description %}The page you requested could not be found. Return to the portfolio or get in touch through the contact form.{% endblock %}
+{% block twitter_title %}Page not found | {{ profile.title|default:"Full-Stack Software Engineer" }}{% endblock %}
+{% block twitter_description %}The page you requested could not be found. Return to the portfolio or get in touch through the contact form.{% endblock %}
+{% block navigation %}{% include 'partials/site_nav.html' with is_home=False active_page='' %}{% endblock %}
+
+{% block content %}
+<main id="top" class="error-page page-width">
+    <section class="error-card" aria-labelledby="error-title">
+        <div class="error-art" aria-hidden="true">
+            <span class="error-orbit error-orbit-one"></span>
+            <span class="error-orbit error-orbit-two"></span>
+            <span class="error-spark error-spark-one">✳</span>
+            <span class="error-spark error-spark-two">✦</span>
+            <span class="error-code">404</span>
+        </div>
+
+        <div class="error-copy">
+            <p class="eyebrow"><span class="status-dot"></span> Page not found</p>
+            <h1 id="error-title">Oops! We can't find the page you were looking for.</h1>
+            <p class="error-description">The link may be outdated, or the page may have moved. You can head back to the portfolio or get in touch if you need help.</p>
+
+            <div class="error-actions">
+                <a class="button button-primary" href="{% url 'index' %}">Back to home <span aria-hidden="true">↗</span></a>
+                <a class="button button-secondary" href="{% url 'index' %}#contact">Contact me <span aria-hidden="true">↗</span></a>
+            </div>
+
+            <p class="error-support">If you're experiencing a critical issue, please reach out through the <a href="{% url 'index' %}#contact">contact form</a>.</p>
+        </div>
+    </section>
+</main>
+{% endblock %}

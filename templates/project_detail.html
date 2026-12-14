@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+
+{% block meta_description %}{{ project.summary|default:project.description|truncatechars:160 }}{% endblock %}
+{% block og_type %}article{% endblock %}
+{% block og_title %}{{ project.title }} | {{ profile.title|default:"Full-Stack Software Engineer" }}{% endblock %}
+{% block og_description %}{{ project.summary|default:project.description|truncatechars:200 }}{% endblock %}
+{% block twitter_title %}{{ project.title }} | {{ profile.title|default:"Full-Stack Software Engineer" }}{% endblock %}
+{% block twitter_description %}{{ project.summary|default:project.description|truncatechars:200 }}{% endblock %}
+{% block social_image %}{{ social_image }}{% endblock %}
+{% block twitter_image %}{{ social_image }}{% endblock %}
+{% block title %}{{ project.title }} | {{ profile.title|default:"Full-Stack Software Engineer" }}{% endblock %}
+{% block content %}
+    <main id="top" class="project-detail page-width">
+        <a class="detail-back-link" href="{% url 'projects_page' %}">← All projects</a>
+        <header class="project-detail-header">
+            <p class="eyebrow">Project overview{% if project.featured %} · Featured{% endif %}</p>
+            <h1>{{ project.title }}</h1>
+            {% if project.status %}<p class="project-status-label project-detail-status">{{ project.get_status_display }}</p>{% endif %}
+            {% if project.summary %}<p class="project-detail-summary">{{ project.summary }}</p>{% endif %}
+            <div class="project-detail-actions">
+                {% if project.live_url %}<a class="button button-primary" href="{{ project.live_url }}" target="_blank" rel="noopener noreferrer">{{ project.live_link_label|default:"Live demo" }} <span aria-hidden="true">↗</span></a>{% endif %}
+                <a class="button button-secondary" href="{{ project.github_url }}" target="_blank" rel="noopener noreferrer">Source code <span aria-hidden="true">↗</span></a>
+            </div>
+        </header>
+
+        <section class="project-detail-section" aria-labelledby="project-description-heading">
+            <div class="project-detail-copy">
+                <p class="eyebrow">About the work</p>
+                <h2 id="project-description-heading">Project description</h2>
+                <div class="project-long-description">{{ project.description|linebreaks }}</div>
+            </div>
+            <aside class="project-detail-facts">
+                <h2>Project details</h2>
+                {% if project.status %}<div class="project-fact"><span>Status</span><strong>{{ project.get_status_display }}</strong></div>{% endif %}
+                <div class="project-fact"><span>Technologies</span><div class="tag-list">{% for tech in project.tech_stack_list %}<span>{{ tech }}</span>{% endfor %}</div></div>
+                <div class="project-fact"><span>Repository</span><a href="{{ project.github_url }}" target="_blank" rel="noopener noreferrer">View on GitHub ↗</a></div>
+                {% if project.live_url %}<div class="project-fact"><span>Demo</span><a href="{{ project.live_url }}" target="_blank" rel="noopener noreferrer">{{ project.live_link_label|default:"Live demo" }} ↗</a></div>{% endif %}
+                {% if project.demo_credentials %}<details class="demo-access"><summary>Demo access details</summary><p>{{ project.demo_credentials|linebreaksbr }}</p></details>{% endif %}
+            </aside>
+        </section>
+
+        {% if gallery_images %}
+        <section class="project-detail-section project-gallery-section" aria-labelledby="project-gallery-heading">
+            <div class="section-heading"><p class="eyebrow">Screenshots &amp; visuals</p><h2 id="project-gallery-heading">Project gallery</h2></div>
+            <div class="project-gallery">
+                {% for image in gallery_images %}
+                    <figure class="project-gallery-item">
+                        {% if image.image %}<img src="{{ image.image.url }}" alt="{{ image.caption|default:project.title }}" loading="lazy">
+                        {% elif image.image_url %}<img src="{{ image.image_url }}" alt="{{ image.caption|default:project.title }}" loading="lazy">{% endif %}
+                        {% if image.caption %}<figcaption>{{ image.caption }}</figcaption>{% endif %}
+                    </figure>
+                {% endfor %}
+            </div>
+        </section>
+        {% endif %}
+
+        {% if project.video_url or project_videos %}
+        <section class="project-detail-section project-videos-section" aria-labelledby="project-videos-heading">
+            <div class="section-heading"><p class="eyebrow">Walkthroughs &amp; demos</p><h2 id="project-videos-heading">Project videos</h2></div>
+            <div class="project-video-grid">
+                {% if project.video_url %}
+                    <article class="project-video-card{% if project.video_is_google_drive %} project-video-card-drive{% endif %}">
+                        {% if project.video_embed_url %}<div class="video-frame"><iframe src="{{ project.video_embed_url }}" title="{{ project.title }} project video player" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe><a class="video-popout" href="{{ project.video_url }}" target="_blank" rel="noopener noreferrer" aria-label="Open project video in a new tab"><span aria-hidden="true">↗</span> Open video</a></div>
+                        {% else %}<a class="video-external-link" href="{{ project.video_url }}" target="_blank" rel="noopener noreferrer">Open project video ↗</a>{% endif %}
+                    </article>
+                {% endif %}
+                {% for video in project_videos %}
+                    <article class="project-video-card{% if video.is_google_drive_video %} project-video-card-drive{% endif %}">
+                        {% if video.embed_url %}<div class="video-frame"><iframe src="{{ video.embed_url }}" title="{{ video.caption|default:project.title }} video player" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe><a class="video-popout" href="{{ video.video_url }}" target="_blank" rel="noopener noreferrer" aria-label="Open video in a new tab"><span aria-hidden="true">↗</span> Open video</a></div>
+                        {% else %}<a class="video-external-link" href="{{ video.video_url }}" target="_blank" rel="noopener noreferrer">Open video{% if video.caption %}: {{ video.caption }}{% endif %} ↗</a>{% endif %}
+                        {% if video.caption %}<p><a class="video-caption-link" href="{{ video.video_url }}" target="_blank" rel="noopener noreferrer">{{ video.caption }} <span aria-hidden="true">↗</span></a></p>{% endif %}
+                    </article>
+                {% endfor %}
+            </div>
+        </section>
+        {% endif %}
+    </main>
+{% endblock %}
