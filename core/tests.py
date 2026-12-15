@@ -21,7 +21,9 @@ from urllib.error import HTTPError
 from myportfolio.settings import (
     _get_bool_env,
     _get_csv_env,
+    _get_email_backend,
     _get_secure_proxy_ssl_header,
+    _get_trusted_proxy_count,
     _validate_production_security,
 )
 from .forms import ContactForm
@@ -214,6 +216,27 @@ class EnvironmentSettingsTests(SimpleTestCase):
                 environ={"ALLOWED_HOSTS": " example.com, , localhost ,"},
             ),
             ["example.com", "localhost"],
+        )
+
+    def test_trusted_proxy_count_accepts_zero_and_rejects_negative_values(self):
+        self.assertEqual(_get_trusted_proxy_count({}), 1)
+        self.assertEqual(
+            _get_trusted_proxy_count({"RATELIMIT_TRUSTED_PROXY_COUNT": "0"}), 0
+        )
+        with self.assertRaisesMessage(
+            ImproperlyConfigured,
+            "RATELIMIT_TRUSTED_PROXY_COUNT must be a non-negative integer",
+        ):
+            _get_trusted_proxy_count({"RATELIMIT_TRUSTED_PROXY_COUNT": "-1"})
+
+    def test_email_backend_uses_console_for_debug_and_smtp_for_production(self):
+        self.assertEqual(
+            _get_email_backend(True),
+            "django.core.mail.backends.console.EmailBackend",
+        )
+        self.assertEqual(
+            _get_email_backend(False),
+            "django.core.mail.backends.smtp.EmailBackend",
         )
 
     def test_production_rejects_missing_or_development_secret_keys(self):
