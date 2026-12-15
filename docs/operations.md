@@ -20,7 +20,9 @@ A successful send returns `1`; a network or authentication exception means SMTP 
 
 ## Client IP and rate limits behind a proxy
 
-Behind a reverse proxy, the contact limiter reads the visitor address from `X-Forwarded-For`. Set `RATELIMIT_TRUSTED_PROXY_COUNT` to the number of trusted proxies that append their connecting peer's address to that header; it defaults to `1`. The proxy must remove or safely append to incoming `X-Forwarded-For` values, and the app should only receive traffic through those trusted proxies. If the header is missing, too short for the configured hop count, or contains an invalid selected address, the app falls back to `REMOTE_ADDR`.
+Behind a reverse proxy, the contact limiter reads the visitor address from `X-Forwarded-For`. Set `RATELIMIT_TRUSTED_PROXY_COUNT` to the number of trusted proxies that append their connecting peer's address to that header; it defaults to `1`. Set it to `0` when the app is directly reachable to ignore `X-Forwarded-For` and use `REMOTE_ADDR` for both contact-form limits and Django Admin lockouts. The proxy must remove or safely append to incoming `X-Forwarded-For` values, and the app should only receive forwarded headers from those trusted proxies. If the header is missing, too short for the configured hop count, or contains an invalid selected address, the app falls back to `REMOTE_ADDR`.
+
+When `DEBUG=True`, contact notifications use Django's console email backend and are printed in the development terminal instead of attempting SMTP. Production (`DEBUG=False`) uses the configured SMTP backend.
 
 PythonAnywhere supplies the client address in this header; keep the default hop count unless its request metadata shows a different chain. For one-process local development, the app uses local-memory cache. With multiple workers or instances, configure a shared Redis service through `REDIS_URL`; local-memory counters are separate per worker. The Redis client is included in `requirements.txt`.
 

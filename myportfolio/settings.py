@@ -45,13 +45,38 @@ def _get_bool_env(name, default=False, environ=None):
 
 
 def _get_csv_env(name, default="", environ=None):
-    """Return non-empty, trimmed comma-separated environment values."""
+    """Return trimmed CSV values, falling back when the value is blank."""
     environ = os.environ if environ is None else environ
-    return [
-        value.strip()
-        for value in environ.get(name, default).split(",")
-        if value.strip()
-    ]
+    raw_value = environ.get(name, default)
+    if not raw_value.strip():
+        raw_value = default
+    return [value.strip() for value in raw_value.split(",") if value.strip()]
+
+
+def _get_int_env(name, default, environ=None):
+    """Read an integer environment value with a clear configuration error."""
+    environ = os.environ if environ is None else environ
+    try:
+        return int(environ.get(name, str(default)))
+    except (TypeError, ValueError) as exc:
+        raise ImproperlyConfigured(f"{name} must be an integer.") from exc
+
+
+def _get_trusted_proxy_count(environ=None):
+    """Allow zero to ignore forwarded headers; reject negative hop counts."""
+    proxy_count = _get_int_env("RATELIMIT_TRUSTED_PROXY_COUNT", 1, environ)
+    if proxy_count < 0:
+        raise ImproperlyConfigured(
+            "RATELIMIT_TRUSTED_PROXY_COUNT must be a non-negative integer."
+        )
+    return proxy_count
+
+
+def _get_email_backend(debug):
+    """Use the console backend locally and SMTP for deployed notifications."""
+    if debug:
+        return "django.core.mail.backends.console.EmailBackend"
+    return "django.core.mail.backends.smtp.EmailBackend"
 
 
 def _validate_production_security(secret_key, debug, https_only):
@@ -188,6 +213,7 @@ SECURE_CSP = {
     # <audio>, so media elements remain same-origin by default.
     "media-src": [CSP.SELF],
     "frame-src": [
+        CSP.SELF,
         "https://www.youtube-nocookie.com",
         "https://player.vimeo.com",
         "https://www.loom.com",
@@ -214,14 +240,7 @@ else:
 
 CONTACT_FORM_RATE_LIMIT = os.environ.get("CONTACT_FORM_RATE_LIMIT", "5/h")
 RATELIMIT_USE_CACHE = "default"
-try:
-    RATELIMIT_TRUSTED_PROXY_COUNT = int(
-        os.environ.get("RATELIMIT_TRUSTED_PROXY_COUNT", "1")
-    )
-except ValueError as exc:
-    raise ImproperlyConfigured("RATELIMIT_TRUSTED_PROXY_COUNT must be an integer.") from exc
-if RATELIMIT_TRUSTED_PROXY_COUNT < 1:
-    raise ImproperlyConfigured("RATELIMIT_TRUSTED_PROXY_COUNT must be at least 1.")
+RATELIMIT_TRUSTED_PROXY_COUNT = _get_trusted_proxy_count()
 RATELIMIT_IP_META_KEY = "core.ratelimit.client_ip"
 
 ROOT_URLCONF = 'myportfolio.urls'
@@ -368,14 +387,14 @@ STORAGES = {
 
 MAILERS = {
     "default": {
-        "BACKEND": "django.core.mail.backends.smtp.EmailBackend",
+        "BACKEND": _get_email_backend(DEBUG),
         "OPTIONS": {
             "host": os.environ.get("EMAIL_HOST", "smtp.gmail.com"),
-            "port": int(os.environ.get("EMAIL_PORT", "587")),
+            "port": _get_int_env("EMAIL_PORT", 587),
             "use_tls": _get_bool_env("EMAIL_USE_TLS", default=True),
             "username": os.environ.get("EMAIL_HOST_USER"),
             "password": os.environ.get("EMAIL_HOST_PASSWORD"),
-            "timeout": int(os.environ.get("EMAIL_TIMEOUT", "10")),
+            "timeout": _get_int_env("EMAIL_TIMEOUT", 10),
         },
     },
 }
