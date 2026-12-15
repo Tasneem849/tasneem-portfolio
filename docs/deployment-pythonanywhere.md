@@ -39,7 +39,7 @@ from django.core.wsgi import get_wsgi_application
 application = get_wsgi_application()
 ```
 
-Create a private `.env` file in the project root using [`.env.example`](../.env.example) as a guide. `settings.py` also loads this file for management commands. Set `DEBUG=False`, a new `SECRET_KEY`, `ALLOWED_HOSTS=PA_USERNAME.pythonanywhere.com`, `HTTPS_ONLY=True`, and `TRUST_X_FORWARDED_PROTO=False`. Add your real domain to `ALLOWED_HOSTS` and `CSRF_TRUSTED_ORIGINS` if you use one. Never upload `.env` to a public repository.
+Create a private `.env` file in the project root using [`.env.example`](../.env.example) as a guide. `settings.py` also loads this file for management commands. Set `DEBUG=False`, a new `SECRET_KEY`, `ALLOWED_HOSTS=PA_USERNAME.pythonanywhere.com`, `HTTPS_ONLY=True`, and `TRUST_X_FORWARDED_PROTO=False`. Add your real domain to `ALLOWED_HOSTS` and `CSRF_TRUSTED_ORIGINS` if you use one. The app refuses to start in production with a missing or `django-insecure-` development secret, or with `HTTPS_ONLY=False`. Never upload `.env` to a public repository.
 
 Once the site loads over HTTPS, enable **Force HTTPS** in the Web tab. PythonAnywhere provides the original HTTPS scheme through WSGI, so the app should not trust `X-Forwarded-Proto` there. The project enables secure cookies and its conservative one-hour HSTS policy when `HTTPS_ONLY=True`.
 

@@ -10,6 +10,7 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/6.1/ref/settings/
 """
 
+import importlib
 import os
 from pathlib import Path
 from datetime import timedelta
@@ -23,7 +24,51 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 load_dotenv(BASE_DIR / '.env')
 
 # Import after loading .env so the Cloudinary SDK can read CLOUDINARY_URL.
-import cloudinary
+cloudinary = importlib.import_module("cloudinary")
+
+
+def _get_bool_env(name, default=False, environ=None):
+    """Parse a boolean environment value consistently across settings."""
+    environ = os.environ if environ is None else environ
+    value = environ.get(name)
+    if value is None or not value.strip():
+        return default
+
+    normalized = value.strip().lower()
+    if normalized in {"true", "1", "yes", "on"}:
+        return True
+    if normalized in {"false", "0", "no", "off"}:
+        return False
+    raise ImproperlyConfigured(
+        f"{name} must be one of true/false, 1/0, yes/no, or on/off."
+    )
+
+
+def _get_csv_env(name, default="", environ=None):
+    """Return non-empty, trimmed comma-separated environment values."""
+    environ = os.environ if environ is None else environ
+    return [
+        value.strip()
+        for value in environ.get(name, default).split(",")
+        if value.strip()
+    ]
+
+
+def _validate_production_security(secret_key, debug, https_only):
+    """Reject development secrets and disabled HTTPS hardening in production."""
+    if debug:
+        return
+
+    normalized_secret = (secret_key or "").strip().lower()
+    if not normalized_secret or normalized_secret.startswith(
+        ("django-insecure-", "replace-with-")
+    ):
+        raise ImproperlyConfigured(
+            "Production requires a private SECRET_KEY; do not use the "
+            "django-insecure- development placeholder."
+        )
+    if not https_only:
+        raise ImproperlyConfigured("HTTPS_ONLY must be enabled when DEBUG=False.")
 
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/6.1/howto/deployment/checklist/
@@ -32,9 +77,11 @@ import cloudinary
 SECRET_KEY = os.environ.get('SECRET_KEY')
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = os.environ.get('DEBUG', 'False') == 'True'
+DEBUG = _get_bool_env("DEBUG", default=False)
 
-ALLOWED_HOSTS = os.environ.get('ALLOWED_HOSTS', '127.0.0.1,localhost').split(',')
+ALLOWED_HOSTS = _get_csv_env(
+    "ALLOWED_HOSTS", default="127.0.0.1,localhost"
+)
 
 # Application definition
 
@@ -54,8 +101,10 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
-    'django.middleware.csp.ContentSecurityPolicyMiddleware',
+    # This outer middleware replaces the public CSP for Admin responses after
+    # Django's CSP middleware has applied its standard policy.
     'core.middleware.AdminContentSecurityPolicyMiddleware',
+    'django.middleware.csp.ContentSecurityPolicyMiddleware',
     'whitenoise.middleware.WhiteNoiseMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
@@ -79,10 +128,9 @@ AXES_RESET_ON_SUCCESS = True
 # Trust this header only when the hosting proxy reliably overwrites it.
 # Keep this disabled by default; PythonAnywhere provides the scheme through WSGI.
 def _get_secure_proxy_ssl_header(environ=None):
-    environ = os.environ if environ is None else environ
-    trust_forwarded_proto = environ.get(
-        "TRUST_X_FORWARDED_PROTO", "False"
-    ).strip().lower() in {"true", "1", "yes"}
+    trust_forwarded_proto = _get_bool_env(
+        "TRUST_X_FORWARDED_PROTO", default=False, environ=environ
+    )
     return ("HTTP_X_FORWARDED_PROTO", "https") if trust_forwarded_proto else None
 
 
@@ -115,13 +163,8 @@ LOGGING = {
     },
 }
 
-https_only_env = os.environ.get("HTTPS_ONLY")
-
-HTTPS_ONLY = (
-    not DEBUG
-    if https_only_env is None
-    else https_only_env.strip().lower() in {"true", "1", "yes"}
-)
+HTTPS_ONLY = _get_bool_env("HTTPS_ONLY", default=not DEBUG)
+_validate_production_security(SECRET_KEY, DEBUG, HTTPS_ONLY)
 
 SECURE_SSL_REDIRECT = HTTPS_ONLY
 SESSION_COOKIE_SECURE = HTTPS_ONLY
@@ -141,6 +184,9 @@ SECURE_CSP = {
     # Gallery image URLs are admin-managed and may use different HTTPS hosts.
     "img-src": [CSP.SELF, "https:", "data:"],
     "connect-src": [CSP.SELF],
+    # Project videos use provider iframes. No public template uses <video> or
+    # <audio>, so media elements remain same-origin by default.
+    "media-src": [CSP.SELF],
     "frame-src": [
         "https://www.youtube-nocookie.com",
         "https://player.vimeo.com",
@@ -148,11 +194,7 @@ SECURE_CSP = {
         "https://drive.google.com",
     ],
 }
-CSRF_TRUSTED_ORIGINS = [
-    origin.strip()
-    for origin in os.environ.get("CSRF_TRUSTED_ORIGINS", "").split(",")
-    if origin.strip()
-]
+CSRF_TRUSTED_ORIGINS = _get_csv_env("CSRF_TRUSTED_ORIGINS")
 
 REDIS_URL = os.environ.get("REDIS_URL")
 if REDIS_URL:
@@ -330,8 +372,7 @@ MAILERS = {
         "OPTIONS": {
             "host": os.environ.get("EMAIL_HOST", "smtp.gmail.com"),
             "port": int(os.environ.get("EMAIL_PORT", "587")),
-            "use_tls": os.environ.get("EMAIL_USE_TLS", "True").lower()
-            in {"true", "1", "yes"},
+            "use_tls": _get_bool_env("EMAIL_USE_TLS", default=True),
             "username": os.environ.get("EMAIL_HOST_USER"),
             "password": os.environ.get("EMAIL_HOST_PASSWORD"),
             "timeout": int(os.environ.get("EMAIL_TIMEOUT", "10")),

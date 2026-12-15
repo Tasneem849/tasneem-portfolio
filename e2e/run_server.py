@@ -20,6 +20,13 @@ def main():
     # Keep browser tests on the real Django view/database path without sending
     # test submissions to the configured SMTP server.
     settings.MAILERS["default"]["BACKEND"] = "django.core.mail.backends.locmem.EmailBackend"
+    # The isolated browser-test server uses plain localhost HTTP. Settings
+    # import with HTTPS_ONLY=True so production configuration validation runs;
+    # disable redirects and secure cookies only in this test runner.
+    settings.SECURE_SSL_REDIRECT = False
+    settings.SESSION_COOKIE_SECURE = False
+    settings.CSRF_COOKIE_SECURE = False
+    settings.SECURE_HSTS_SECONDS = 0
     call_command("migrate", interactive=False)
     # Add a deterministic video fixture only to Playwright's isolated database.
     # The real portfolio data and public project list are not modified.

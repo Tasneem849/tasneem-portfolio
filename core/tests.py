@@ -10,7 +10,7 @@ from django.contrib.auth import get_user_model
 from django.conf import settings
 from django.core import mail
 from django.core.cache import cache
-from django.core.exceptions import ValidationError
+from django.core.exceptions import ImproperlyConfigured, ValidationError
 from django.core.files.base import ContentFile
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.management import call_command, CommandError
@@ -18,7 +18,12 @@ from django.test import Client, RequestFactory, SimpleTestCase, TestCase, overri
 from django.urls import path, reverse
 from urllib.error import HTTPError
 
-from myportfolio.settings import _get_secure_proxy_ssl_header
+from myportfolio.settings import (
+    _get_bool_env,
+    _get_csv_env,
+    _get_secure_proxy_ssl_header,
+    _validate_production_security,
+)
 from .forms import ContactForm
 from .models import ContactMessage, Profile
 from .ratelimit import client_ip
@@ -122,6 +127,14 @@ class SecurityHeaderTests(TestCase):
         self.assertIn("default-src 'self'", policy)
         self.assertIn("script-src 'self' 'nonce-", policy)
         self.assertIn("https://drive.google.com", policy)
+        self.assertIn("media-src 'self'", policy)
+        for frame_origin in (
+            "https://www.youtube-nocookie.com",
+            "https://player.vimeo.com",
+            "https://www.loom.com",
+            "https://drive.google.com",
+        ):
+            self.assertIn(frame_origin, policy)
         self.assertNotIn("unsafe-inline", policy)
 
     def test_admin_receives_its_content_security_policy(self):
@@ -132,6 +145,92 @@ class SecurityHeaderTests(TestCase):
         self.assertIn("default-src 'self'", policy)
         self.assertIn("script-src 'self' 'unsafe-inline'", policy)
         self.assertIn("frame-src 'none'", policy)
+        self.assertIn("media-src 'self'", policy)
+        self.assertNotIn("youtube-nocookie.com", policy)
+
+    def test_authenticated_admin_dashboard_keeps_admin_inline_assets_usable(self):
+        user = get_user_model().objects.create_superuser(
+            username="csp-admin",
+            email="csp-admin@example.com",
+            password="test-admin-password",
+        )
+        self.client.force_login(user)
+
+        response = self.client.get(reverse("admin:index"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Site administration")
+        self.assertContains(response, "nav_sidebar.js")
+        policy = response.headers.get("Content-Security-Policy", "")
+        self.assertIn("script-src 'self' 'unsafe-inline'", policy)
+        self.assertIn("style-src 'self' 'unsafe-inline'", policy)
+        self.assertIn("frame-src 'none'", policy)
+
+    def test_admin_policy_wraps_the_public_csp_middleware(self):
+        admin_policy_index = settings.MIDDLEWARE.index(
+            "core.middleware.AdminContentSecurityPolicyMiddleware"
+        )
+        public_policy_index = settings.MIDDLEWARE.index(
+            "django.middleware.csp.ContentSecurityPolicyMiddleware"
+        )
+
+        self.assertLess(admin_policy_index, public_policy_index)
+
+
+class EnvironmentSettingsTests(SimpleTestCase):
+    def test_boolean_parser_accepts_common_true_and_false_values(self):
+        for value in ("true", "  TRUE ", "1", "yes", "on"):
+            with self.subTest(value=value):
+                self.assertTrue(_get_bool_env("FLAG", environ={"FLAG": value}))
+
+        for value in ("false", " FALSE ", "0", "no", "off"):
+            with self.subTest(value=value):
+                self.assertFalse(_get_bool_env("FLAG", environ={"FLAG": value}))
+
+    def test_boolean_parser_uses_default_for_missing_or_blank_values(self):
+        self.assertTrue(_get_bool_env("FLAG", default=True, environ={}))
+        self.assertFalse(_get_bool_env("FLAG", default=False, environ={"FLAG": " "}))
+
+    def test_blank_https_only_setting_follows_debug_mode(self):
+        for debug, expected in ((True, False), (False, True)):
+            with self.subTest(debug=debug):
+                self.assertEqual(
+                    _get_bool_env(
+                        "HTTPS_ONLY",
+                        default=not debug,
+                        environ={"HTTPS_ONLY": ""},
+                    ),
+                    expected,
+                )
+
+    def test_boolean_parser_rejects_ambiguous_values(self):
+        with self.assertRaisesMessage(ImproperlyConfigured, "FLAG must be one of"):
+            _get_bool_env("FLAG", environ={"FLAG": "sometimes"})
+
+    def test_csv_parser_trims_values_and_ignores_empty_items(self):
+        self.assertEqual(
+            _get_csv_env(
+                "ALLOWED_HOSTS",
+                environ={"ALLOWED_HOSTS": " example.com, , localhost ,"},
+            ),
+            ["example.com", "localhost"],
+        )
+
+    def test_production_rejects_missing_or_development_secret_keys(self):
+        for secret_key in (None, "", "django-insecure-development-key", "replace-with-key"):
+            with self.subTest(secret_key=secret_key):
+                with self.assertRaisesMessage(ImproperlyConfigured, "Production requires"):
+                    _validate_production_security(secret_key, False, True)
+
+    def test_production_requires_https_hardening(self):
+        with self.assertRaisesMessage(ImproperlyConfigured, "HTTPS_ONLY must be enabled"):
+            _validate_production_security("private-production-secret", False, False)
+
+    def test_valid_production_security_settings_are_accepted(self):
+        _validate_production_security("private-production-secret", False, True)
+
+    def test_development_can_use_the_example_secret_and_http(self):
+        _validate_production_security("django-insecure-example", True, False)
 
 
 class ForwardedProtoSettingsTests(SimpleTestCase):

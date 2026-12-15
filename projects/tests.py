@@ -293,6 +293,13 @@ class ProjectPageTests(TestCase):
         )
         self.assertContains(response, 'aria-label="Open video in a new tab"')
         self.assertContains(response, "project-videos-section")
+        policy = response.headers.get("Content-Security-Policy", "")
+        self.assertIn("frame-src", policy)
+        self.assertIn("https://www.youtube-nocookie.com", policy)
+        self.assertIn("https://player.vimeo.com", policy)
+        self.assertIn("https://www.loom.com", policy)
+        self.assertIn("https://drive.google.com", policy)
+        self.assertIn("media-src 'self'", policy)
         self.assertContains(response, "username: demo@example.com")
         self.assertContains(response, 'property="og:title"')
 

@@ -8,6 +8,7 @@ class AdminContentSecurityPolicyMiddleware:
         "form-action 'self'; "
         "frame-ancestors 'none'; "
         "frame-src 'none'; "
+        "media-src 'self'; "
         "script-src 'self' 'unsafe-inline'; "
         "style-src 'self' 'unsafe-inline'; "
         "img-src 'self' https: data:; "
