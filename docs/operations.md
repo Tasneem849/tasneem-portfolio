@@ -38,6 +38,8 @@ python manage.py sync_media_to_cloudinary
 
 The command uploads files while preserving their names, so existing Profile file fields continue to resolve. For new files after deployment, upload them through Admin when the deployed app has Cloudinary configured, or run the sync command from an environment that has both the source files and Cloudinary credentials.
 
+Existing gallery URLs that use `http://` are upgraded to `https://` by a database migration. Confirm the image host serves the same path over HTTPS after deployment.
+
 On Cloudinary Free, public PDF delivery is blocked by default. In the Cloudinary Console, open the correct product environment's **Security** settings and enable **Allow delivery of PDF and ZIP files** before expecting CV links to work. If a PDF URL was requested before enabling delivery, the blocked response may be cached; wait for expiry or invalidate the cached asset. See [Cloudinary's PDF delivery settings](https://cloudinary.com/documentation/image_delivery_options#pdf_delivery).
 
 On a free PythonAnywhere account, outbound Cloudinary API access may depend on its allowlist. If admin uploads fail there, sync files from your development machine or ask PythonAnywhere to allowlist Cloudinary's API host. PythonAnywhere paid accounts have unrestricted outbound internet. The `CLOUDINARY_URL` value is a credential; do not commit it.

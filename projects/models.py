@@ -2,7 +2,7 @@ import re
 from uuid import uuid4
 
 from django.core.validators import URLValidator
-from django.db import models
+from django.db import IntegrityError, models, transaction
 from django.utils.text import slugify
 
 
@@ -101,16 +101,30 @@ class Project(models.Model):
             # already in use. Truncating the base keeps the result within the
             # SlugField limit even when the project title is long.
             needs_suffix = needs_fallback or slug_is_taken(base_slug)
-            if needs_suffix:
-                while True:
-                    suffix = uuid4().hex[:12]
-                    slug_stem = base_slug[: max_length - len(suffix) - 1]
-                    candidate = f"{slug_stem}-{suffix}"
+            while True:
+                if needs_suffix:
+                    while True:
+                        suffix = uuid4().hex[:12]
+                        slug_stem = base_slug[: max_length - len(suffix) - 1]
+                        candidate = f"{slug_stem}-{suffix}"
+                        if not slug_is_taken(candidate):
+                            break
+                else:
+                    candidate = base_slug
+
+                self.slug = candidate
+                try:
+                    # The savepoint lets us recover from a concurrent unique
+                    # slug insert without leaving an enclosing transaction
+                    # (including Django TestCase) marked as broken.
+                    with transaction.atomic():
+                        return super().save(*args, **kwargs)
+                except IntegrityError:
+                    # Only retry when another row now owns this candidate.
+                    # Re-raise unrelated integrity failures unchanged.
                     if not slug_is_taken(candidate):
-                        self.slug = candidate
-                        break
-            else:
-                self.slug = base_slug
+                        raise
+                    needs_suffix = True
         super().save(*args, **kwargs)
 
     def __str__(self):
@@ -148,6 +162,7 @@ class ProjectImage(models.Model):
         help_text="Upload an image, or provide an image URL below.",
     )
     image_url = models.URLField(
+        max_length=2048,
         blank=True,
         validators=[URLValidator(schemes=["https"])],
         help_text=(

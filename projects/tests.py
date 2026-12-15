@@ -1,6 +1,11 @@
+from importlib import import_module
+from types import SimpleNamespace
+from unittest.mock import patch
+
 from django.contrib import admin
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
+from django.db import IntegrityError, connection, models
 from django.test import TestCase
 from django.urls import reverse
 
@@ -36,6 +41,41 @@ class ProjectModelTests(TestCase):
         self.assertEqual(first.slug, "duplicate-project-title")
         self.assertRegex(second.slug, r"^duplicate-project-title-[0-9a-f]{12}$")
         self.assertNotEqual(first.slug, second.slug)
+
+    def test_slug_unique_constraint_race_retries_with_a_suffix(self):
+        project = Project(
+            title="Concurrent Project Title",
+            description="Details about a concurrently created project.",
+            tech_stack="Django",
+            github_url="https://github.com/example/project",
+        )
+        original_model_save = models.Model.save
+        save_attempts = 0
+        slug_checks = iter((False, True, False))
+
+        def save_with_unique_race(instance, *args, **kwargs):
+            nonlocal save_attempts
+            if instance is project and save_attempts == 0:
+                save_attempts += 1
+                raise IntegrityError("simulated concurrent slug insert")
+            return original_model_save(instance, *args, **kwargs)
+
+        def pretend_slug_lookup(*args, **kwargs):
+            return SimpleNamespace(exists=lambda: next(slug_checks))
+
+        with patch.object(
+            Project.objects, "filter", side_effect=pretend_slug_lookup
+        ), patch.object(
+            models.Model,
+            "save",
+            autospec=True,
+            side_effect=save_with_unique_race,
+        ):
+            project.save()
+
+        self.assertEqual(save_attempts, 1)
+        self.assertRegex(project.slug, r"^concurrent-project-title-[0-9a-f]{12}$")
+        self.assertTrue(Project.objects.filter(pk=project.pk).exists())
 
     def test_non_latin_and_symbol_titles_receive_nonempty_fallback_slugs(self):
         for title in ("排球团队管理", "🏐!!!"):
@@ -100,6 +140,38 @@ class ProjectModelTests(TestCase):
         valid_image.full_clean()
         with self.assertRaises(ValidationError):
             insecure_image.full_clean()
+
+
+class GalleryImageUrlMigrationTests(TestCase):
+    def test_existing_http_gallery_urls_are_upgraded_to_https(self):
+        project = create_project("Legacy Gallery URL Migration Project")
+        image = ProjectImage.objects.create(
+            project=project,
+            image_url="http://images.example.com/gallery/photo.png?size=large",
+        )
+        long_http_url = "http://images.example.com/" + "a" * (
+            200 - len("http://images.example.com/")
+        )
+        long_image = ProjectImage.objects.create(
+            project=project,
+            image_url=long_http_url,
+        )
+        migration = import_module(
+            "projects.migrations.0010_upgrade_http_gallery_urls"
+        )
+        historical_apps = SimpleNamespace(get_model=lambda app, model: ProjectImage)
+        schema_editor = SimpleNamespace(connection=connection)
+
+        migration.upgrade_http_gallery_urls(historical_apps, schema_editor)
+
+        image.refresh_from_db()
+        self.assertEqual(
+            image.image_url,
+            "https://images.example.com/gallery/photo.png?size=large",
+        )
+        long_image.refresh_from_db()
+        self.assertEqual(long_image.image_url, "https://" + long_http_url[7:])
+        self.assertEqual(len(long_image.image_url), 201)
 
 
 class ProjectPageTests(TestCase):

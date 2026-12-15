@@ -18,7 +18,7 @@ A Django portfolio for full-stack development and software quality work. Django 
    Copy-Item .env.example .env
    ```
 
-   Set a development `SECRET_KEY`, `DEBUG=True`, and `ALLOWED_HOSTS=127.0.0.1,localhost`. Replace the email and Cloudinary placeholders only if you want to test those integrations; otherwise clear those values. Keep `.env` private.
+   Set a development `SECRET_KEY`, `DEBUG=True`, and `ALLOWED_HOSTS=127.0.0.1,localhost`. Add email and Cloudinary credentials only if you want to test those integrations locally; otherwise leave those values blank. Keep `.env` private.
 
 3. Initialize the database and admin account, then start Django:
 
