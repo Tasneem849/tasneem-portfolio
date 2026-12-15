@@ -8,12 +8,12 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(BASE_DIR))
 os.environ.setdefault("DJANGO_SETTINGS_MODULE", "myportfolio.settings")
 
-import django
+import django  # noqa: E402 -- Django settings require DJANGO_SETTINGS_MODULE above.
 
 django.setup()
 
-from django.conf import settings
-from django.core.management import call_command
+from django.conf import settings  # noqa: E402
+from django.core.management import call_command  # noqa: E402
 
 
 def main():
