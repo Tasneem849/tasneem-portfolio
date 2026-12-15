@@ -198,7 +198,7 @@
 {% endblock %}
 
 {% block page_scripts %}
-    <script>
+    <script nonce="{{ csp_nonce }}">
         document.addEventListener("click", async function (event) {
             const button = event.target.closest("[data-copy]");
             if (!button) return;

@@ -19,7 +19,7 @@
     <meta name="twitter:description" content="{% block twitter_description %}{{ profile.hero_intro|default:'Full-stack web applications, backend services, and software quality work.'|truncatechars:200 }}{% endblock %}">
     <meta name="twitter:image" content="{% block twitter_image %}{{ request.scheme }}://{{ request.get_host }}{% static 'images/og-portfolio.png' %}{% endblock %}">
     <title>{% block title %}{{ profile.display_name|default:'Portfolio' }} | {{ profile.title|default:'Full-Stack Software Engineer' }}{% endblock %}</title>
-    <script>
+    <script nonce="{{ csp_nonce }}">
         (() => {
             let savedTheme;
             try { savedTheme = localStorage.getItem("portfolio-theme"); } catch (error) {}

@@ -1,6 +1,7 @@
 import re
 from uuid import uuid4
 
+from django.core.validators import URLValidator
 from django.db import models
 from django.utils.text import slugify
 
@@ -84,7 +85,32 @@ class Project(models.Model):
 
     def save(self, *args, **kwargs):
         if not self.slug:
-            self.slug = slugify(self.title) or f"project-{uuid4().hex[:12]}"
+            base_slug = slugify(self.title)
+            needs_fallback = not base_slug
+            max_length = self._meta.get_field("slug").max_length
+            base_slug = (base_slug or "project")[:max_length]
+
+            def slug_is_taken(candidate):
+                projects = type(self).objects.filter(slug=candidate)
+                if self.pk is not None:
+                    projects = projects.exclude(pk=self.pk)
+                return projects.exists()
+
+            # Keep the existing fallback shape for titles that cannot be
+            # transliterated, and add a random suffix when a title slug is
+            # already in use. Truncating the base keeps the result within the
+            # SlugField limit even when the project title is long.
+            needs_suffix = needs_fallback or slug_is_taken(base_slug)
+            if needs_suffix:
+                while True:
+                    suffix = uuid4().hex[:12]
+                    slug_stem = base_slug[: max_length - len(suffix) - 1]
+                    candidate = f"{slug_stem}-{suffix}"
+                    if not slug_is_taken(candidate):
+                        self.slug = candidate
+                        break
+            else:
+                self.slug = base_slug
         super().save(*args, **kwargs)
 
     def __str__(self):
@@ -123,7 +149,10 @@ class ProjectImage(models.Model):
     )
     image_url = models.URLField(
         blank=True,
-        help_text="Optional public image URL, for example a GitHub screenshot asset.",
+        validators=[URLValidator(schemes=["https"])],
+        help_text=(
+            "Optional public HTTPS image URL, for example a GitHub screenshot asset."
+        ),
     )
     caption = models.CharField(max_length=150, blank=True)
     order = models.PositiveIntegerField(default=0)
