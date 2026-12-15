@@ -18,6 +18,7 @@ from django.test import Client, RequestFactory, SimpleTestCase, TestCase, overri
 from django.urls import path, reverse
 from urllib.error import HTTPError
 
+from myportfolio.settings import _get_secure_proxy_ssl_header
 from .forms import ContactForm
 from .models import ContactMessage, Profile
 from .ratelimit import client_ip
@@ -109,6 +110,49 @@ class ProductionLoggingTests(TestCase):
         self.assertEqual(response.status_code, 500)
         self.assertTrue(
             any("Internal Server Error: /_test-server-error/" in line for line in captured.output)
+        )
+
+
+class SecurityHeaderTests(TestCase):
+    def test_public_page_receives_the_configured_content_security_policy(self):
+        response = self.client.get(reverse("index"))
+
+        self.assertEqual(response.status_code, 200)
+        policy = response.headers.get("Content-Security-Policy", "")
+        self.assertIn("default-src 'self'", policy)
+        self.assertIn("script-src 'self' 'nonce-", policy)
+        self.assertIn("https://drive.google.com", policy)
+        self.assertNotIn("unsafe-inline", policy)
+
+    def test_admin_receives_its_content_security_policy(self):
+        response = self.client.get(reverse("admin:login"))
+
+        self.assertEqual(response.status_code, 200)
+        policy = response.headers.get("Content-Security-Policy", "")
+        self.assertIn("default-src 'self'", policy)
+        self.assertIn("script-src 'self' 'unsafe-inline'", policy)
+        self.assertIn("frame-src 'none'", policy)
+
+
+class ForwardedProtoSettingsTests(SimpleTestCase):
+    def test_forwarded_proto_is_not_trusted_when_environment_variable_is_absent(self):
+        self.assertIsNone(_get_secure_proxy_ssl_header({}))
+
+    def test_forwarded_proto_can_be_enabled_explicitly(self):
+        self.assertEqual(
+            _get_secure_proxy_ssl_header({"TRUST_X_FORWARDED_PROTO": "True"}),
+            ("HTTP_X_FORWARDED_PROTO", "https"),
+        )
+
+    def test_explicit_false_keeps_forwarded_proto_untrusted(self):
+        self.assertIsNone(
+            _get_secure_proxy_ssl_header({"TRUST_X_FORWARDED_PROTO": "False"})
+        )
+
+    def test_loaded_django_setting_uses_the_environment_configuration(self):
+        self.assertEqual(
+            settings.SECURE_PROXY_SSL_HEADER,
+            _get_secure_proxy_ssl_header(),
         )
 
 
@@ -284,6 +328,7 @@ class ContactViewTests(TestCase):
         self.assertEqual(resolve.call_count, 7)
 
     @patch("core.forms.dns.resolver.resolve", return_value=[object()])
+    @override_settings(SECURE_PROXY_SSL_HEADER=("HTTP_X_FORWARDED_PROTO", "https"))
     def test_contact_submission_passes_csrf_check_behind_https_proxy(self, resolve):
         cache.clear()
         client = Client(enforce_csrf_checks=True)

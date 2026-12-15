@@ -78,12 +78,15 @@ AXES_RESET_ON_SUCCESS = True
 
 # Trust this header only when the hosting proxy reliably overwrites it.
 # Keep this disabled by default; PythonAnywhere provides the scheme through WSGI.
-trust_forwarded_proto = os.environ.get(
-    "TRUST_X_FORWARDED_PROTO", "False"
-).strip().lower() in {"true", "1", "yes"}
-SECURE_PROXY_SSL_HEADER = (
-    ("HTTP_X_FORWARDED_PROTO", "https") if trust_forwarded_proto else None
-)
+def _get_secure_proxy_ssl_header(environ=None):
+    environ = os.environ if environ is None else environ
+    trust_forwarded_proto = environ.get(
+        "TRUST_X_FORWARDED_PROTO", "False"
+    ).strip().lower() in {"true", "1", "yes"}
+    return ("HTTP_X_FORWARDED_PROTO", "https") if trust_forwarded_proto else None
+
+
+SECURE_PROXY_SSL_HEADER = _get_secure_proxy_ssl_header()
 
 LOGGING = {
     "version": 1,

@@ -1,5 +1,6 @@
 from django.contrib import admin
 from django.contrib.auth import get_user_model
+from django.core.exceptions import ValidationError
 from django.test import TestCase
 from django.urls import reverse
 
@@ -27,6 +28,14 @@ class ProjectModelTests(TestCase):
 
         self.assertEqual(project.slug, "portfolio-test-project")
         self.assertEqual(project.tech_stack_list, ["Django", "Python", "PostgreSQL"])
+
+    def test_projects_with_duplicate_titles_receive_distinct_slugs(self):
+        first = create_project("Duplicate Project Title")
+        second = create_project("Duplicate Project Title")
+
+        self.assertEqual(first.slug, "duplicate-project-title")
+        self.assertRegex(second.slug, r"^duplicate-project-title-[0-9a-f]{12}$")
+        self.assertNotEqual(first.slug, second.slug)
 
     def test_non_latin_and_symbol_titles_receive_nonempty_fallback_slugs(self):
         for title in ("排球团队管理", "🏐!!!"):
@@ -76,6 +85,21 @@ class ProjectModelTests(TestCase):
 
         self.assertEqual(project.cover_image, cover)
         self.assertEqual(project.gallery_images, [cover])
+
+    def test_gallery_image_url_requires_https(self):
+        project = create_project("HTTPS Gallery Validation Project")
+        valid_image = ProjectImage(
+            project=project,
+            image_url="https://images.example.com/cover.png",
+        )
+        insecure_image = ProjectImage(
+            project=project,
+            image_url="http://images.example.com/cover.png",
+        )
+
+        valid_image.full_clean()
+        with self.assertRaises(ValidationError):
+            insecure_image.full_clean()
 
 
 class ProjectPageTests(TestCase):
