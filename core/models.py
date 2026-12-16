@@ -1,8 +1,17 @@
+from uuid import uuid4
+
 from django.db import models
 from .validators import validate_pdf_file
 
 
 CONTACT_MESSAGE_MAX_LENGTH = 5000
+
+
+def randomized_qa_cv_upload_to(instance, filename):
+    """Give each QA CV upload an unguessable Cloudinary object name."""
+    suffix = filename.rsplit(".", 1)[-1].lower() if "." in filename else "pdf"
+    return f"cv/qa-{uuid4().hex}.{suffix}"
+
 
 class ContactMessage(models.Model):
     name = models.CharField(max_length=100)
@@ -105,12 +114,15 @@ class Profile(models.Model):
         help_text="This PDF is the single CV linked on the public site. Keep your full-stack CV here.",
     )
     qa_cv = models.FileField(
-        upload_to="cv/",
+        upload_to=randomized_qa_cv_upload_to,
         blank=True,
         null=True,
         verbose_name="QA CV (admin only)",
         validators=[validate_pdf_file],
-        help_text="Optional tailored QA resume retained in Admin; it is not linked on the public site.",
+        help_text=(
+            "Optional tailored QA resume retained in Admin and not linked publicly. "
+            "Uploads get a random storage name; the Cloudinary URL is still public."
+        ),
     )
     updated_at = models.DateTimeField(auto_now=True)
 

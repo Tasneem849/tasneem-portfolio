@@ -1,5 +1,6 @@
 from django import forms
 from .models import CONTACT_MESSAGE_MAX_LENGTH, ContactMessage
+import dns.exception
 import dns.resolver
 
 DISPOSABLE_DOMAINS = {
@@ -41,6 +42,10 @@ class ContactForm(forms.ModelForm):
             # DNS infrastructure problems are temporary; don't block a real visitor.
             pass
         except (dns.resolver.NoAnswer, dns.resolver.NXDOMAIN):
+            raise forms.ValidationError(
+                "This email domain cannot receive messages. Please check for typos."
+            )
+        except dns.exception.DNSException:
             raise forms.ValidationError(
                 "This email domain cannot receive messages. Please check for typos."
             )

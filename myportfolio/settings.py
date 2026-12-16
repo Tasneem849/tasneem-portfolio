@@ -62,8 +62,13 @@ def _get_int_env(name, default, environ=None):
         raise ImproperlyConfigured(f"{name} must be an integer.") from exc
 
 
-def _get_trusted_proxy_count(environ=None):
-    """Allow zero to ignore forwarded headers; reject negative hop counts."""
+def _get_trusted_proxy_count(environ=None, *, require=False):
+    """Read a trusted proxy hop count; production must configure it explicitly."""
+    environ = os.environ if environ is None else environ
+    if require and "RATELIMIT_TRUSTED_PROXY_COUNT" not in environ:
+        raise ImproperlyConfigured(
+            "RATELIMIT_TRUSTED_PROXY_COUNT must be set when DEBUG=False."
+        )
     proxy_count = _get_int_env("RATELIMIT_TRUSTED_PROXY_COUNT", 1, environ)
     if proxy_count < 0:
         raise ImproperlyConfigured(
@@ -240,7 +245,7 @@ else:
 
 CONTACT_FORM_RATE_LIMIT = os.environ.get("CONTACT_FORM_RATE_LIMIT", "5/h")
 RATELIMIT_USE_CACHE = "default"
-RATELIMIT_TRUSTED_PROXY_COUNT = _get_trusted_proxy_count()
+RATELIMIT_TRUSTED_PROXY_COUNT = _get_trusted_proxy_count(require=not DEBUG)
 RATELIMIT_IP_META_KEY = "core.ratelimit.client_ip"
 
 ROOT_URLCONF = 'myportfolio.urls'

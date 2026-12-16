@@ -136,7 +136,11 @@ class Project(models.Model):
 
     @property
     def gallery_images(self):
-        return [image for image in self.images.all() if image.image or image.image_url]
+        return [
+            image
+            for image in self.images.all()
+            if image.image or image.image_url or image.static_image
+        ]
 
     @property
     def cover_image(self):
@@ -167,6 +171,14 @@ class ProjectImage(models.Model):
         validators=[URLValidator(schemes=["https"])],
         help_text=(
             "Optional public HTTPS image URL, for example a GitHub screenshot asset."
+        ),
+    )
+    static_image = models.CharField(
+        max_length=255,
+        blank=True,
+        help_text=(
+            "Optional committed screenshot path relative to static/, for example "
+            "images/project-gallery/sample.jpg."
         ),
     )
     caption = models.CharField(max_length=150, blank=True)

@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load static %}
 
 {% block meta_description %}{{ profile.hero_intro|default:"A full-stack software developer with a testing mindset, building thoughtful web applications and reliable APIs."|truncatechars:200 }}{% endblock %}
 {% block og_title %}{{ profile.display_name|default:"Portfolio" }} | {{ profile.title|default:"Full-Stack Software Engineer" }}{% endblock %}
@@ -9,7 +10,7 @@
 {% block navigation %}{% include 'partials/site_nav.html' with is_home=True active_page='home' %}{% endblock %}
 {% block content %}
 
-    <main id="top">
+    <main id="top" class="home-page">
         <header class="hero page-width">
             <div class="hero-copy">
                 <p class="eyebrow"><span class="status-dot"></span> {{ profile.title|default:"Full-Stack Software Engineer" }}</p>
@@ -80,6 +81,7 @@
                                 {% with cover=project.cover_image %}
                                     {% if cover.image %}<img src="{{ cover.image.url }}" alt="{{ cover.caption|default:project.title }}" loading="lazy">
                                     {% elif cover.image_url %}<img src="{{ cover.image_url }}" alt="{{ cover.caption|default:project.title }}" loading="lazy">
+                                    {% elif cover.static_image %}<img src="{% static cover.static_image %}" alt="{{ cover.caption|default:project.title }}" loading="lazy">
                                     {% else %}<span class="project-mark" aria-hidden="true">{{ project.title|slice:":1"|upper }}</span>{% endif %}
                                 {% endwith %}
                             {% endif %}
@@ -177,11 +179,12 @@
                     {% endif %}
                     {% if profile.location %}<span>{{ profile.location }}</span>{% endif %}
                 </div>
+                <p id="contact-status" class="visually-hidden" role="status" aria-live="polite" aria-atomic="true"></p>
             </div>
 
             <div id="contact-panel" class="contact-panel">
                 {% if messages %}
-                    {% for message in messages %}<div class="form-message">{{ message }}</div>{% endfor %}
+                    {% for message in messages %}<div class="form-message{% if message.level_tag == 'error' %} is-error{% endif %}" {% if message.level_tag == 'success' %}role="status" aria-live="polite" aria-atomic="true"{% else %}role="alert"{% endif %}>{{ message }}</div>{% endfor %}
                 {% endif %}
                 <form id="contact-form" method="POST" action="{% url 'index' %}">
                     {% csrf_token %}
@@ -262,7 +265,18 @@
                 const html = await response.text();
                 const updatedPanel = new DOMParser().parseFromString(html, "text/html").getElementById("contact-panel");
                 if (!updatedPanel) throw new Error("Contact form response did not include the form panel.");
+                const confirmation = updatedPanel.querySelector(".form-message");
+                const confirmationText = confirmation?.textContent.trim() ?? "";
+                confirmation?.removeAttribute("role");
+                confirmation?.removeAttribute("aria-live");
+                const contactStatus = document.getElementById("contact-status");
                 document.getElementById("contact-panel").replaceWith(updatedPanel);
+                if (contactStatus && confirmationText) {
+                    contactStatus.textContent = "";
+                    window.requestAnimationFrame(() => {
+                        contactStatus.textContent = confirmationText;
+                    });
+                }
             } catch (error) {
                 showFailure(failureMessage);
                 button.disabled = false;

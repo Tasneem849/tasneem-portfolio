@@ -1,4 +1,5 @@
 from django.shortcuts import get_object_or_404, render
+from django.contrib.staticfiles.storage import staticfiles_storage
 from .models import Project
 
 def projects_page(request):
@@ -16,7 +17,12 @@ def project_detail(request, slug):
     if project.thumbnail:
         social_image = project.thumbnail.url
     elif first_image:
-        social_image = first_image.image.url if first_image.image else first_image.image_url
+        if first_image.image:
+            social_image = first_image.image.url
+        elif first_image.static_image:
+            social_image = staticfiles_storage.url(first_image.static_image)
+        else:
+            social_image = first_image.image_url
     else:
         social_image = "/static/images/og-portfolio.png"
     social_image = request.build_absolute_uri(social_image)

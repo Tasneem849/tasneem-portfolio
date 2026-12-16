@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load static %}
 
 {% block meta_description %}Explore software projects by {{ profile.display_name|default:"the developer" }}, including full-stack web applications, real-time messaging, and testing work.{% endblock %}
 {% block og_title %}Projects | {{ profile.title|default:"Full-Stack Software Engineer" }}{% endblock %}
@@ -32,6 +33,7 @@
                                 {% with cover=project.cover_image %}
                                     {% if cover.image %}<img src="{{ cover.image.url }}" alt="{{ cover.caption|default:project.title }}" loading="lazy">
                                     {% elif cover.image_url %}<img src="{{ cover.image_url }}" alt="{{ cover.caption|default:project.title }}" loading="lazy">
+                                    {% elif cover.static_image %}<img src="{% static cover.static_image %}" alt="{{ cover.caption|default:project.title }}" loading="lazy">
                                     {% else %}<span class="project-mark" aria-hidden="true">{{ project.title|slice:":1"|upper }}</span>{% endif %}
                                 {% endwith %}
                             {% endif %}

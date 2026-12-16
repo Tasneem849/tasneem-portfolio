@@ -20,7 +20,7 @@ A successful send returns `1`; a network or authentication exception means SMTP 
 
 ## Client IP and rate limits behind a proxy
 
-Behind a reverse proxy, the contact limiter reads the visitor address from `X-Forwarded-For`. Set `RATELIMIT_TRUSTED_PROXY_COUNT` to the number of trusted proxies that append their connecting peer's address to that header; it defaults to `1` when unset. Set it to `0` when the app is directly reachable to ignore `X-Forwarded-For` and use `REMOTE_ADDR` for both contact-form limits and Django Admin lockouts. The development `.env.example` sets `0`; for a production host such as PythonAnywhere, set the count to the verified number of trusted proxy hops. The proxy must remove or safely append to incoming `X-Forwarded-For` values, and the app should only receive forwarded headers from those trusted proxies. If the header is missing, too short for the configured hop count, or contains an invalid selected address, the app falls back to `REMOTE_ADDR`.
+Behind a reverse proxy, the contact limiter reads the visitor address from `X-Forwarded-For`. In production, `RATELIMIT_TRUSTED_PROXY_COUNT` is required and must equal the number of trusted proxies that append their connecting peer's address to that header. PythonAnywhere normally uses `1`, after verifying the forwarded-address chain. Set it to `0` when the app is directly reachable to ignore `X-Forwarded-For` and use `REMOTE_ADDR` for both contact-form limits and Django Admin lockouts. In development only, the code default is `1` if the variable is omitted; `.env.example` explicitly uses `0`. The proxy must remove or safely append to incoming `X-Forwarded-For` values, and the app should only receive forwarded headers from those trusted proxies. If the header is missing, too short for the configured hop count, or contains an invalid selected address, the app falls back to `REMOTE_ADDR`.
 
 When `DEBUG=True`, contact notifications use Django's console email backend and are printed in the development terminal instead of attempting SMTP. Production (`DEBUG=False`) uses the configured SMTP backend.
 
@@ -30,7 +30,7 @@ Django Admin login attempts are limited to five failures per client IP in a 30-m
 
 ## Profile image, CVs, and Cloudinary
 
-The public homepage uses the Profile's **General CV (public)** field; keep the full-stack CV there. The optional **QA CV (admin only)** field is retained for tailored applications and is not linked publicly. Both CV fields accept PDF files only and validate the file extension and PDF header.
+The public homepage uses the Profile's **General CV (public)** field; keep the full-stack CV there. The optional **QA CV (admin only)** field is retained for tailored applications and is not linked publicly. Both CV fields accept PDF files only and validate the file extension and PDF header. The QA CV upload is stored under a random object name, but Cloudinary delivery URLs are still public to anyone who knows them; do not treat the random name as access control. The previously predictable QA CV object was deleted, and its database reference is cleared by migration `core.0011`; upload the QA CV again in Admin if you want to retain it.
 
 The profile photo, CVs, and project uploads use Cloudinary in production. Set `CLOUDINARY_URL`, or configure `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, and `CLOUDINARY_API_SECRET`, before uploading. If the original files already exist under local `media/`, run this command from the project root on a machine that can access those files:
 

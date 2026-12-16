@@ -222,10 +222,11 @@ a { color: inherit; }
 .copy-button.is-copied .copy-icon { display: none; }
 .copy-button.is-copied .copy-check-icon { display: block; }
 .copy-button.is-error { border-color: var(--error-border); background: var(--error-surface); color: var(--error); }
-.copy-button::after { content: attr(data-tooltip); position: absolute; z-index: 5; bottom: calc(100% + 8px); left: 50%; padding: 7px 10px; border: 1px solid var(--line); border-radius: 7px; background: var(--surface-tooltip); box-shadow: 0 8px 22px rgba(0,0,0,.18); color: var(--text-tooltip); font-size: 10px; font-weight: 600; line-height: 1.2; white-space: nowrap; pointer-events: none; opacity: 0; visibility: hidden; transform: translate(-50%, 4px); transition: opacity .16s ease, transform .16s ease, visibility .16s ease; }
-.copy-button::before { content: ""; position: absolute; z-index: 6; bottom: calc(100% + 3px); left: 50%; width: 7px; height: 7px; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); background: var(--surface-tooltip); pointer-events: none; opacity: 0; visibility: hidden; transform: translate(-50%, 4px) rotate(45deg); transition: opacity .16s ease, transform .16s ease, visibility .16s ease; }
-.copy-button:hover::after, .copy-button:focus-visible::after, .copy-button.is-copied::after, .copy-button.is-error::after { opacity: 1; visibility: visible; transform: translate(-50%, 0); }
-.copy-button:hover::before, .copy-button:focus-visible::before, .copy-button.is-copied::before, .copy-button.is-error::before { opacity: 1; visibility: visible; transform: translate(-50%, 0) rotate(45deg); }
+.copy-button::after { content: attr(data-tooltip); position: absolute; z-index: 5; right: 0; bottom: calc(100% + 9px); max-width: min(240px, calc(100vw - 34px)); padding: 8px 13px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface-tooltip); box-shadow: 0 10px 28px rgba(0,0,0,.2); color: var(--text-tooltip); font-size: 11px; font-weight: 650; line-height: 1.2; text-align: center; white-space: normal; pointer-events: none; opacity: 0; visibility: hidden; transform: translateY(5px) scale(.96); transform-origin: right bottom; transition: opacity .16s ease, transform .16s ease, visibility .16s ease; }
+.copy-button.is-copied::after { border-color: var(--success-border); background: var(--success-surface); color: var(--success-text); }
+.copy-button.is-error::after { border-color: var(--error-border); background: var(--error-surface); color: var(--error); }
+.copy-button:hover::after, .copy-button:focus-visible::after, .copy-button.is-copied::after, .copy-button.is-error::after { opacity: 1; visibility: visible; transform: translateY(0); }
+.contact-row > a { min-width: 0; overflow-wrap: anywhere; }
 .contact-panel { padding: 25px; border: 1px solid var(--line); border-radius: 11px; background: var(--surface-card); }
 .contact-panel form { display: grid; gap: 15px; }
 .form-field { display: grid; gap: 6px; }
@@ -240,6 +241,7 @@ a { color: inherit; }
 .form-message { margin-bottom: 15px; padding: 11px 13px; border: 1px solid var(--success-border); border-radius: 6px; background: var(--success-surface); color: var(--success-text); font-size: 12px; }
 .form-message.is-error { border-color: var(--error-border); background: var(--error-surface); color: var(--error); }
 .honeypot { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
 .site-footer { border-top: 1px solid var(--line); }
 .site-footer > div { min-height: 82px; display: flex; align-items: center; justify-content: space-between; gap: 18px; }
 .site-footer p, .site-footer > div > a:last-child { margin: 0; color: var(--muted); font-size: 11px; text-decoration: none; }
@@ -254,13 +256,22 @@ a { color: inherit; }
     .contact-section { gap: 34px; }
 }
 @media (max-width: 680px) {
+    .home-page { display: flex; flex-direction: column; }
+    .home-page > .hero { display: contents; }
+    .home-page > .hero .hero-copy { order: 0; width: min(100% - 34px, var(--content)); margin-inline: auto; padding-top: 73px; }
+    .home-page > #projects { order: 1; }
+    .home-page > .hero .hero-card { order: 2; width: min(420px, calc(100% - 34px)); margin: 0 auto 38px; }
+    .home-page > #about { order: 3; }
+    .home-page > #skills { order: 4; }
+    .home-page > #experience { order: 5; }
+    .home-page > #contact { order: 6; }
+    .hero-card h2 { display: block; }
     .page-width, .nav-inner { width: min(100% - 34px, var(--content)); }
     .nav-inner { min-height: 64px; gap: 18px; }
     .nav-links { max-width: calc(100vw - 94px); gap: 17px; overflow-x: auto; scrollbar-width: none; font-size: 11px; }
     .nav-links::-webkit-scrollbar { display: none; }
     .nav-links .nav-contact { padding: 7px 9px; }
-    .hero { grid-template-columns: 1fr; gap: 36px; padding-block: 73px 77px; }
-    .hero-card { max-width: 420px; }
+    .hero { grid-template-columns: 1fr; gap: 36px; padding-block: 0 0; }
     .hero h1 { font-size: clamp(40px, 12vw, 61px); }
     .hero-lead { margin-block: 19px 24px; font-size: 15px; }
     .social-links { gap: 17px; }

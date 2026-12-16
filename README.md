@@ -34,6 +34,12 @@ A Django portfolio for full-stack development and software quality work. Django 
 
 See [Operations](docs/operations.md) for email, proxy, security, and media configuration, and [PythonAnywhere deployment](docs/deployment-pythonanywhere.md) for production setup.
 
+## Screenshots
+
+![Portfolio homepage](docs/screenshots/portfolio-homepage.png)
+
+![Selected projects](docs/screenshots/project-gallery.png)
+
 ## Manage the portfolio
 
 - **Profile and homepage:** In Admin, edit the existing singleton under **Profiles** to change the professional title, introduction, greeting, and section headings. Use **About highlights**, **Skill groups**, **Experiences**, and **Education** to manage homepage entries and their display order.
@@ -56,7 +62,7 @@ npx playwright install
 npm run test:e2e
 ```
 
-The browser suite covers Chromium, Firefox, and WebKit, including theme and mobile navigation behavior, contact form responses, project details, and video player sizing/pop-out interaction. The Google Drive UI test uses a test project and mocked response; it does not verify playback of a real video. On this Windows machine Firefox has crashed before opening a page; while diagnosing it, run `npx playwright test --project=chromium --project=webkit`.
+The browser suite covers Chromium, Firefox, and WebKit, including theme and mobile navigation behavior, contact form responses, project details, and video player sizing/pop-out interaction. The Google Drive UI test uses a test project and mocked response; it does not verify playback of a real video.
 
 ## GitHub projects
 
