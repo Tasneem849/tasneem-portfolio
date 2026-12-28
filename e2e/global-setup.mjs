@@ -18,6 +18,7 @@ export default async function globalSetup() {
       SECRET_KEY: process.env.SECRET_KEY ?? "playwright-test-secret-not-for-production",
       DEBUG: "False",
       HTTPS_ONLY: "True",
+      RATELIMIT_TRUSTED_PROXY_COUNT: "1",
       ALLOWED_HOSTS: "127.0.0.1,localhost",
       EMAIL_TIMEOUT: "2",
       REDIS_URL: "",
