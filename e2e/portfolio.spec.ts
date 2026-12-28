@@ -146,7 +146,7 @@ test("project detail shows its GitHub gallery and complete project information",
   await expect(page.getByRole("heading", { name: "Stringtopia", level: 1 })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Project description" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Project gallery" })).toBeVisible();
-  await expect(page.locator(".project-gallery-item")).toHaveCount(6);
+  await expect(page.locator(".project-gallery-item")).toHaveCount(7);
   await expect(page.getByRole("link", { name: "Source code" })).toHaveAttribute(
     "href",
     "https://github.com/Tasneem849/Stringtopia-E-Commerce",
@@ -171,7 +171,7 @@ test("projects seeded from GitHub have image content and working detail links", 
   }
 
   await expect(
-    page.locator('img[src^="https://raw.githubusercontent.com/Tasneem849/Pinterest-App/main/client/public/pins/"]'),
+    page.locator('img[src^="/static/images/project-gallery/pinterest-pin-"]'),
   ).toHaveCount(1);
   await expect(
     page.locator('a[href="/projects/pinterest-inspired-pinboard/"]').first(),
